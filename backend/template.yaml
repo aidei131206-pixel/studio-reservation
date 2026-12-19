@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Studio reservation API for the fictional MORI STUDIO demo
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Frontend origin allowed to call the API
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Timeout: 10
+    MemorySize: 128
+    Environment:
+      Variables:
+        RESERVATIONS_TABLE: !Ref ReservationsTable
+Resources:
+  ReservationApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - content-type
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  ReservationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: ByStoreDate
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  BookingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/handler.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !GetAtt ReservationsTable.Arn
+                - !Sub '${ReservationsTable.Arn}/index/*'
+      Events:
+        CreateBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ReservationApi
+            Path: /bookings
+            Method: POST
+        GetAvailability:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ReservationApi
+            Path: /availability
+            Method: GET
+
+Outputs:
+  BookingApiUrl:
+    Description: Base URL for the booking API
+    Value: !Sub 'https://${ReservationApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  ReservationsTableName:
+    Description: DynamoDB table that stores confirmed reservations
+    Value: !Ref ReservationsTable

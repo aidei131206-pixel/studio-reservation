@@ -9,6 +9,11 @@ export const DEMO_STORE = {
 export const BOOKING_DURATION_MINUTES = 60
 export const SLOT_INTERVAL_MINUTES = 60
 
+export const ROOM_HOURLY_RATES: Record<string, { onePerson: number; twoPeople: number; threeOrMore: number }> = {
+  'room-a': { onePerson: 600, twoPeople: 1200, threeOrMore: 2200 },
+  'room-c': { onePerson: 500, twoPeople: 1000, threeOrMore: 2000 },
+}
+
 export const ROOMS: Room[] = [
   {
     id: 'room-a',
@@ -68,7 +73,7 @@ function atLocalTime(date: Date, time: string, offsetMinutes = 0): Date {
 export function createDemoReservations(
   today = new Date(),
   scheduleOverrides: ScheduleOverride[],
-  storeId = DEMO_STORE.id,
+  storeId: string = DEMO_STORE.id,
 ): Reservation[] {
   return Array.from({ length: 14 }, (_, dayOffset) => {
     const date = addDays(today, dayOffset)
@@ -88,6 +93,7 @@ export function createDemoReservations(
       .map(({ roomId, start }) => ({
         storeId,
         roomId,
+        businessDate: formatDateKey(date),
         start,
         end: new Date(start.getTime() + BOOKING_DURATION_MINUTES * 60_000),
       }))

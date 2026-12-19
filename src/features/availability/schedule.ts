@@ -1,4 +1,4 @@
-import { BOOKING_DURATION_MINUTES, SLOT_INTERVAL_MINUTES } from './demoData'
+import { BOOKING_DURATION_MINUTES, formatDateKey, SLOT_INTERVAL_MINUTES } from './demoData'
 import type { BusinessHours, Reservation, Room, TimeSlot } from './types'
 
 function minutesSinceMidnight(time: string): number {
@@ -53,6 +53,7 @@ export function buildTimeSlots(
     slots.push({
       id: storeId + ':' + room.id + ':' + start.toISOString(),
       roomId: room.id,
+      businessDate: formatDateKey(date),
       start,
       end,
       isAvailable: !isReserved,
