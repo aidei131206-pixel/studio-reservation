@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# AWS SAM
+.aws-sam/
+backend/.aws-sam/
+
+# Local API configuration
+.env.local
+.env.*.local

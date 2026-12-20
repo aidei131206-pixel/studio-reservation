@@ -15,6 +15,7 @@ export type Room = {
 export type Reservation = {
   storeId: string
   roomId: string
+  businessDate?: string
   start: Date
   end: Date
 }
@@ -32,6 +33,7 @@ export type ScheduleOverride = {
 export type TimeSlot = {
   id: string
   roomId: string
+  businessDate: string
   start: Date
   end: Date
   isAvailable: boolean

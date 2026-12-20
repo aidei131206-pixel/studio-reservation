@@ -1,13 +1,14 @@
-import { Box, Button, Container, Divider, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, CircularProgress, Container, Divider, Paper, Stack, Typography } from '@mui/material'
 import { ArrowBack } from '@mui/icons-material'
 import { AvailabilityTable } from './AvailabilityTable'
 import { WeekPicker } from './WeekPicker'
 import { formatDateKey } from '../demoData'
 import { formatBusinessHours, formatSlotEnd, formatTime } from '../schedule'
+import type { TimeSlot } from '../types'
 import { useAvailability } from '../useAvailability'
 
-export function AvailabilityPage() {
-  const availability = useAvailability()
+export function AvailabilityPage({ onContinue, initialSlot = null }: { onContinue: (slot: TimeSlot) => void; initialSlot?: TimeSlot | null }) {
+  const availability = useAvailability(initialSlot)
   const selectedDayLabel = new Intl.DateTimeFormat('ja-JP', { weekday: 'long' }).format(availability.selectedDateObject)
   const selectedRoom = availability.rooms.find((room) => room.id === availability.selectedSlot?.roomId)
   const selectedSlotLabel = availability.selectedSlot && selectedRoom
@@ -75,7 +76,16 @@ export function AvailabilityPage() {
         </Stack>
         <Divider />
 
-        {availability.schedule.hours ? (
+        {availability.availabilityError ? (
+          <Alert severity="error" sx={{ mt: 1.5 }} action={<Button color="inherit" size="small" onClick={availability.refreshAvailability}>再読み込み</Button>}>
+            空き状況を更新できませんでした。{availability.availabilityError}
+          </Alert>
+        ) : availability.availabilityLoading ? (
+          <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'center', py: 6, alignItems: 'center' }}>
+            <CircularProgress size={20} />
+            <Typography variant="body2" color="text.secondary">空き状況を読み込んでいます。</Typography>
+          </Stack>
+        ) : availability.schedule.hours ? (
           <Box sx={{ mt: 1.5 }}>
             <AvailabilityTable
               storeId={availability.store.id}
@@ -96,10 +106,17 @@ export function AvailabilityPage() {
           </Paper>
         )}
 
-        {selectedSlotLabel && (
+        {selectedSlotLabel && availability.selectedSlot && (
           <Paper variant="outlined" role="status" sx={{ mt: 2, px: 2, py: 1.5, borderColor: 'primary.light', bgcolor: '#e9f0e9', boxShadow: 'none' }}>
-            <Typography variant="caption" color="text.secondary">選択中の枠</Typography>
-            <Typography sx={{ fontWeight: 700 }}>{selectedSlotLabel}</Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
+              <Box>
+                <Typography variant="caption" color="text.secondary">選択中の枠</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{selectedSlotLabel}</Typography>
+              </Box>
+              <Button variant="contained" onClick={() => onContinue(availability.selectedSlot as TimeSlot)}>
+                申込内容を入力する
+              </Button>
+            </Stack>
           </Paper>
         )}
 
